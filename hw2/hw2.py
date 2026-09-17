@@ -18,6 +18,8 @@ def box_pose_in_world(t, box_speed, box_distance):
             array.
     '''
     g = np.eye(4)
+    g[0, 3] = box_speed * t
+    g[1, 3] = box_distance
     return g
 
 
@@ -34,15 +36,7 @@ def box_twist_in_world(box_speed):
             6x1 twist describing the motion of frame {1} relative to frame
             {0} as a numpy array.
     '''
-    xi = np.array([
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-    ])
-    return xi
+    return np.array([box_speed, 0, 0, 0, 0, 0], dtype=float)
 
 
 def camera_pose_in_world(t, camera_angular_speed, camera_height):
@@ -69,8 +63,12 @@ def camera_pose_in_world(t, camera_angular_speed, camera_height):
             numpy.matmul
             numpy.eye
     '''
-    g = np.eye(4)
-    return g
+    c = np.cos(camera_angular_speed * t)
+    s = np.sin(camera_angular_speed * t)
+    return np.array(
+        [[c, 0, s, 0], [-s, 0, c, 0], [0, -1, 0, camera_height], [0, 0, 0, 1]],
+        dtype=float,
+    )
 
 
 def camera_twist_in_world(camera_angular_speed):
@@ -89,15 +87,7 @@ def camera_twist_in_world(camera_angular_speed):
             6x1 twist describing the motion of frame {2} relative to frame
             {0} as a numpy array.
     '''
-    xi = np.array([
-        0,
-        0,
-        0,
-        0,
-        0,
-        0
-    ])
-    return xi
+    return np.array([0, 0, 0, 0, 0, -camera_angular_speed], dtype=float)
 
 
 def box_pose_in_camera(
@@ -131,5 +121,6 @@ def box_pose_in_camera(
         Note: Feel free to use one or more of the other functions you have
         implemented in this file.
     '''
-    g = np.eye(4)
-    return g
+    g01 = box_pose_in_world(t, box_speed, box_distance)
+    g02 = camera_pose_in_world(t, camera_angular_speed, camera_height)
+    return np.matmul(np.linalg.inv(g02), g01)

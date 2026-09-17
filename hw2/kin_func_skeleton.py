@@ -117,6 +117,11 @@ def R3_to_so3(omega):
     """
 
     # YOUR CODE HERE
+    return np.array([
+        [0.0, -omega[2], omega[1]],
+        [omega[2], 0.0, -omega[0]],
+        [-omega[1], omega[0], 0.0]
+    ])
 
 
 def so3_to_R3(omega_hat):
@@ -134,6 +139,7 @@ def so3_to_R3(omega_hat):
     assert np.allclose(omega_hat, -omega_hat.T)
 
     # YOUR CODE HERE
+    return np.array([omega_hat[2, 1], omega_hat[0, 2], omega_hat[1, 0]])
 
 
 def axis_angle_to_SO3(omega, theta):
@@ -152,6 +158,19 @@ def axis_angle_to_SO3(omega, theta):
     """
 
     # YOUR CODE HERE
+    norm_omega = np.linalg.norm(omega)
+    if norm_omega < 1e-10:
+        return np.eye(3)
+
+    omega_unit = omega / norm_omega
+    omega_hat = R3_to_so3(omega_unit)
+    total_angle = norm_omega * theta
+
+    return (
+        np.eye(3)
+        + omega_hat * np.sin(total_angle)
+        + (omega_hat @ omega_hat) * (1.0 - np.cos(total_angle))
+    )
 
 
 def so3_to_SO3(omega_hat, theta=1):
@@ -170,6 +189,8 @@ def so3_to_SO3(omega_hat, theta=1):
     """
 
     # YOUR CODE HERE
+    omega = so3_to_R3(omega_hat)
+    return axis_angle_to_SO3(omega, theta)
 
 
 def twist_to_se3(xi, theta=1):
@@ -187,6 +208,14 @@ def twist_to_se3(xi, theta=1):
     """
 
     # YOUR CODE HERE
+    v = xi[:3] * theta
+    omega = xi[3:] * theta
+
+    xi_hat = np.zeros((4, 4))
+    xi_hat[:3, :3] = R3_to_so3(omega)
+    xi_hat[:3, 3] = v
+
+    return xi_hat
 
 
 
@@ -202,6 +231,10 @@ def se3_to_twist(xi_hat):
     """
 
     # YOUR CODE HERE
+    v = xi_hat[:3, 3]
+    omega = so3_to_R3(xi_hat[:3, :3])
+
+    return np.hstack((v, omega))
 
 
 def twist_to_SE3(xi, theta=1):
@@ -220,6 +253,27 @@ def twist_to_SE3(xi, theta=1):
     """
 
     # YOUR CODE HERE
+    v = xi[:3]
+    omega = xi[3:]
+    norm_omega = np.linalg.norm(omega)
+
+    g = np.eye(4)
+
+    if norm_omega < 1e-10:
+        g[:3, :3] = np.eye(3)
+        g[:3, 3] = v * theta
+    else:
+        R = axis_angle_to_SO3(omega, theta)
+        omega_hat = R3_to_so3(omega)
+
+        p = (1.0 / (norm_omega**2)) * (
+            (np.eye(3) - R) @ (omega_hat @ v) + omega * np.dot(omega, v) * theta
+        )
+
+        g[:3, :3] = R
+        g[:3, 3] = p
+
+    return g
 
 
 def se3_to_SE3(xi_hat, theta=1):
@@ -238,6 +292,8 @@ def se3_to_SE3(xi_hat, theta=1):
     """
 
     # YOUR CODE HERE
+    xi = se3_to_twist(xi_hat)
+    return twist_to_SE3(xi, theta)
 
 
 def forward_kinematics(xi, theta):
@@ -254,6 +310,13 @@ def forward_kinematics(xi, theta):
     """
 
     # YOUR CODE HERE
+    g = np.eye(4)
+    num_joints = xi.shape[1]
+
+    for i in range(num_joints):
+        g = g @ twist_to_SE3(xi[:, i], theta[i])
+
+    return g
 
 
 # ------------------------- Other Helper Functions -----------------------------
