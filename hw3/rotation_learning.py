@@ -34,7 +34,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parent.parent
 if str(REPOSITORY_ROOT) not in sys.path:
     sys.path.insert(0, str(REPOSITORY_ROOT))
 
-from hw2.kin_func_skeleton import R3_to_so3, so3_to_R3, so3_to_SO3, SO3_to_so3, renormalize_SO3
+from hw2.kin_func_skeleton import R3_to_so3, so3_to_R3, so3_to_SO3, SO3_to_so3, renormalize_SO3  # type: ignore
 
 TWO_LAPS = 4 * np.pi
 
@@ -340,7 +340,10 @@ def encode_exponential(rotations):
         ``SO3 -> R3`` conversion (use kin_func_skeleton), which is ``log(R)^vee``.
     """
     # TODO YOUR CODE HERE
-    return Rot.from_matrix(rotations).as_rotvec()
+    return np.array([
+        so3_to_R3(SO3_to_so3(R))
+        for R in rotations
+    ])
 
 def decode_exponential(vectors):
     """Decode exponential coordinates into rotation matrices.
