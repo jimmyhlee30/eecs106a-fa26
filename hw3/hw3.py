@@ -88,7 +88,7 @@ def fk_1(theta):
     # Use product of exponentials formula to compute forward kinematics.
     # Make a call to forward_kinematics from kin_func_skeleton and remember to
     # incorporate gst0
-    g = None
+    g = np.matmul(forward_kinematics(xi_array, theta), gst0)
 
     # Return the required quantities.
     return g, xi_array
@@ -126,7 +126,7 @@ def fk_2(theta):
     # Use product of exponentials formula to compute forward kinematics.
     # Make a call to forward_kinematics from kin_func_skeleton and remember to
     # incorporate gst0
-    g = None
+    g = np.matmul(forward_kinematics(xi_array, theta), gst0)
 
     # Return the required quantities.
     return g, xi_array
@@ -167,7 +167,7 @@ def fk_3(theta):
     # Use product of exponentials formula to compute forward kinematics.
     # Make a call to forward_kinematics from kin_func_skeleton and remember to
     # incorporate gst0
-    g = None
+    g = np.matmul(forward_kinematics(xi_array, theta), gst0)
 
     # Return the required quantities.
     return g, xi_array

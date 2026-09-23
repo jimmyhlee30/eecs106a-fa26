@@ -246,9 +246,12 @@ def rotations_from_s(s):
     Returns:
         A SciPy ``Rotation`` object containing ``N`` rotations.
     """
-    angles = None  # TODO YOUR CODE HERE
-    if angles is None:
-        raise NotImplementedError
+    angles = np.stack([
+        0.4 * np.sin(s),      # roll
+        0.3 * np.sin(2 * s),  # pitch
+        s                     # yaw
+    ], axis=1)
+
     return Rot.from_euler("XYZ", angles)
 
 def make_dataset(seed=0):
@@ -278,7 +281,7 @@ def make_dataset(seed=0):
         - ``R_sweep``: shape ``(4000, 3, 3)`` sweep rotation matrices.
     """
     rng = np.random.default_rng(seed)
-    s0 = None  # TODO YOUR CODE HERE
+    s0 = rng.uniform(0, 2 * np.pi, 500)
     if s0 is None:
         raise NotImplementedError
     s = np.concatenate([s0, s0 + 2 * np.pi])
@@ -310,7 +313,8 @@ def decode_matrix(predictions):
         Reshape each row and project it onto SO(3) with ``renormalize_SO3``.
     """
     # TODO YOUR CODE HERE
-    raise NotImplementedError
+    matrices = predictions.reshape(-1, 3, 3)
+    return np.array([renormalize_SO3(R) for R in matrices])
 
 def decode_euler(predictions):
     """Decode intrinsic XYZ Euler-angle predictions.
@@ -323,7 +327,7 @@ def decode_euler(predictions):
         ``Rot.from_euler("XYZ", predictions)``.
     """
     # TODO YOUR CODE HERE
-    raise NotImplementedError
+    return Rot.from_euler("XYZ", predictions).as_matrix()
 
 def encode_exponential(rotations):
     """Encode rotation matrices as exponential coordinates.
@@ -336,7 +340,7 @@ def encode_exponential(rotations):
         ``SO3 -> R3`` conversion (use kin_func_skeleton), which is ``log(R)^vee``.
     """
     # TODO YOUR CODE HERE
-    raise NotImplementedError
+    return Rot.from_matrix(rotations).as_rotvec()
 
 def decode_exponential(vectors):
     """Decode exponential coordinates into rotation matrices.
@@ -349,7 +353,7 @@ def decode_exponential(vectors):
         ``R3 -> SO3`` (use kin_func_skeleton).
     """
     # TODO YOUR CODE HERE
-    raise NotImplementedError
+    return np.array([so3_to_SO3(R3_to_so3(v)) for v in vectors])
 
 def normalize_quaternions(quaternions):
     """Normalize predicted quaternions before decoding them.
@@ -363,7 +367,11 @@ def normalize_quaternions(quaternions):
         Ensure we don't divide by zero!
     """
     # TODO YOUR CODE HERE
-    raise NotImplementedError
+    quaternions = np.asarray(quaternions, dtype=float)
+    norms = np.linalg.norm(quaternions, axis=1, keepdims=True)
+    norms = np.maximum(norms, 1e-12)
+
+    return quaternions / norms
 
 def canonicalize_quaternions(quaternions):
     """Apply the ``w >= 0`` quaternion-label convention.
@@ -377,7 +385,12 @@ def canonicalize_quaternions(quaternions):
         component is negative by ``-1``. Do not modify the input array.
     """
     # TODO YOUR CODE HERE
-    raise NotImplementedError
+    q = np.array(quaternions, copy=True)
+
+    mask = q[:, 3] < 0
+    q[mask] *= -1
+
+    return q
 
 def decode_quaternions(predictions):
     """Decode raw quaternion predictions.
@@ -391,7 +404,8 @@ def decode_quaternions(predictions):
         ``normalize_quaternions`` before passing them to ``Rot.from_quat``.
     """
     # TODO YOUR CODE HERE
-    raise NotImplementedError
+    normalized = normalize_quaternions(predictions)
+    return Rot.from_quat(normalized).as_matrix()
 
 def encode_6d(rotations):
     """Encode rotation matrices using the 6D representation.
@@ -404,7 +418,9 @@ def encode_6d(rotations):
         column of its rotation followed by the second column.
     """
     # TODO YOUR CODE HERE
-    raise NotImplementedError
+    r1 = rotations[:, :, 0]
+    r2 = rotations[:, :, 1]
+    return np.concatenate([r1, r2], axis=1)
 
 def decode_6d(vectors):
     """Decode 6D predictions using the stated Gram--Schmidt procedure.
@@ -419,7 +435,17 @@ def decode_6d(vectors):
         use their cross product as the third rotation-matrix column.
     """
     # TODO YOUR CODE HERE
-    raise NotImplementedError
+    b1 = vectors[:, 0:3]
+    b2 = vectors[:, 3:6]
+
+    a1 = b1 / np.linalg.norm(b1, axis=1, keepdims=True)
+
+    b2_orth = b2 - np.sum(a1 * b2, axis=1, keepdims=True) * a1
+
+    a2 = b2_orth / np.linalg.norm(b2_orth, axis=1, keepdims=True)
+    a3 = np.cross(a1, a2)
+
+    return np.stack([a1, a2, a3], axis=2)
 
 
 # ============================= PROVIDED: EXPERIMENTS =============================
