@@ -72,15 +72,16 @@ def fk_1(theta):
           partial credit.
     """
     # Specify all twists.
-    xi_1 = [0, 0, 0, 0, 0, 0]
-    xi_2 = [0, 0, 0, 0, 0, 0]
-    xi_3 = [0, 0, 0, 0, 0, 0]
+    xi_1 = [0, 0, 0, 0, 0, 1]
+    xi_2 = [0, 0, 0, 0, 1, 0]
+    xi_3 = [0, 0, 0, 1, 0, 0]
 
     # Specify end effector configuration at theta = 0.
-    gst0 = np.array([[1, 0, 0, 0],
-                     [0, 1, 0, 0],
-                     [0, 0, 1, 0],
-                     [0, 0, 0, 1]], dtype=np.float64)
+    gst0 = np.array([
+        [0, 0, 1, 1],
+        [1, 0, 0, 0],
+        [0, 1, 0, 0],
+        [0, 0, 0, 1]], dtype=np.float64)
 
     # Stack twists into an array that forward_kinematics can accept.
     xi_array = np.array([xi_1, xi_2, xi_3], dtype=np.float64).T
@@ -110,15 +111,16 @@ def fk_2(theta):
           partial credit.
     """
     # Specify all twists.
-    xi_1 = [0, 0, 0, 0, 0, 0]
-    xi_2 = [0, 0, 0, 0, 0, 0]
-    xi_3 = [0, 0, 0, 0, 0, 0]
+    xi_1 = [0, 0, 2, 0, 0, 1]
+    xi_2 = [0, -10, 0, -1, 0, 0]
+    xi_3 = [0, 5, 0, 1, 0, 0]
 
     # Specify end effector configuration at theta = 0.
-    gst0 = np.array([[1, 0, 0, 0],
-                     [0, 1, 0, 0],
-                     [0, 0, 1, 0],
-                     [0, 0, 0, 1]], dtype=np.float64)
+    gst0 = np.array([
+        [0, -1, 0, -8],
+        [1, 0, 0, 0],
+        [0, 0, 1, 5],
+        [0, 0, 0, 1]], dtype=np.float64)
 
     # Stack twists into an array that forward_kinematics can accept.
     xi_array = np.array([xi_1, xi_2, xi_3], dtype=np.float64).T
@@ -148,18 +150,19 @@ def fk_3(theta):
           partial credit.
     """
     # Specify all twists.
-    xi_1 = [0, 0, 0, 0, 0, 0]
-    xi_2 = [0, 0, 0, 0, 0, 0]
-    xi_3 = [0, 0, 0, 0, 0, 0]
-    xi_4 = [0, 0, 0, 0, 0, 0]
-    xi_5 = [0, 0, 0, 0, 0, 0]
-    xi_6 = [0, 0, 0, 0, 0, 0]
+    xi_1 = [0, 0, 0, 0, 0, 1]
+    xi_2 = [0, -1, 0, -1, 0, 0]
+    xi_3 = [0, 1, 0, 0, 0, 0]
+    xi_4 = [1, 0, 0, 0, 0, 1]
+    xi_5 = [0, 1, -1, 1, 0, 0]
+    xi_6 = [-1, 0, 0, 0, 1, 0]
 
     # Specify end effector configuration at theta = 0.
-    gst0 = np.array([[1, 0, 0, 0],
-                     [0, 1, 0, 0],
-                     [0, 0, 1, 0],
-                     [0, 0, 0, 1]], dtype=np.float64)
+    gst0 = np.array([
+        [0, 1, 0, 0],
+        [0, 0, 1, 1],
+        [1, 0, 0, 1],
+        [0, 0, 0, 1]], dtype=np.float64)
 
     # Stack twists into an array that forward_kinematics can accept.
     xi_array = np.array([xi_1, xi_2, xi_3, xi_4, xi_5, xi_6], dtype=np.float64).T
