@@ -23,8 +23,13 @@ def adjoint(g):
         NumPy array with shape ``(6, 6)`` representing ``Ad_g``.
     """
 
-    # TODO
-    return ...
+    R = g[:3, :3]
+    p = g[:3, 3]
+    ad = np.zeros((6, 6))
+    ad[:3, :3] = R
+    ad[:3, 3:] = R3_to_so3(p) @ R
+    ad[3:, 3:] = R
+    return ad
 
 
 def adjoint_inv(g):
@@ -38,8 +43,7 @@ def adjoint_inv(g):
         NumPy array with shape ``(6, 6)`` representing ``Ad_g^{-1}``.
     """
 
-    # TODO
-    return ...
+    return adjoint(inverse_SE3(g))
 
 
 def spatial_jacobian(twists, theta):
@@ -55,8 +59,15 @@ def spatial_jacobian(twists, theta):
         ``theta``.
     """
 
-    # TODO
-    return ...
+    twists = np.asarray(twists, dtype=float)
+    theta = np.asarray(theta, dtype=float)
+    n = twists.shape[1]
+    jacobian = np.zeros((6, n))
+    g = np.eye(4)
+    for i in range(n):
+        jacobian[:, i] = adjoint(g) @ twists[:, i]
+        g = g @ twist_to_SE3(twists[:, i], theta[i])
+    return jacobian
 
 
 def body_jacobian(twists, theta, g_st0):
@@ -74,8 +85,8 @@ def body_jacobian(twists, theta, g_st0):
         ``theta``.
     """
 
-    # TODO
-    return ...
+    g_st = forward_kinematics(twists, theta) @ g_st0
+    return adjoint_inv(g_st) @ spatial_jacobian(twists, theta)
 
 
 def spatial_velocity(twists, theta, theta_dot):
@@ -92,8 +103,7 @@ def spatial_velocity(twists, theta, theta_dot):
         NumPy array with shape ``(6,)`` containing the spatial velocity.
     """
 
-    # TODO
-    return ...
+    return spatial_jacobian(twists, theta) @ theta_dot
 
 
 def body_velocity(twists, theta, theta_dot, g_st0):
@@ -112,8 +122,7 @@ def body_velocity(twists, theta, theta_dot, g_st0):
         NumPy array with shape ``(6,)`` containing the body velocity.
     """
 
-    # TODO
-    return ...
+    return body_jacobian(twists, theta, g_st0) @ theta_dot
 
 
 def spatial_configuration_error(pose, desired_pose):
@@ -128,8 +137,7 @@ def spatial_configuration_error(pose, desired_pose):
         NumPy array with shape ``(4, 4)`` containing our error.
     """
 
-    # TODO
-    return ...
+    return desired_pose @ inverse_SE3(pose)
 
 
 def spatial_error_twist(error):
@@ -145,8 +153,7 @@ def spatial_error_twist(error):
     Use ``scipy.linalg.logm`` for the matrix logarithm.
     """
 
-    # TODO
-    return ...
+    return se3_to_twist(np.real(logm(error)))
 
 
 def jacobian_inverse_kinematics(
@@ -175,5 +182,13 @@ def jacobian_inverse_kinematics(
         is not reached.
     """
 
-    # TODO
-    return ...
+    theta = np.array(theta, dtype=float)
+    history = [theta.copy()]
+    for _ in range(max_iterations):
+        pose = forward_kinematics(twists, theta) @ g_st0
+        xi_e = spatial_error_twist(spatial_configuration_error(pose, desired_pose))
+        if np.linalg.norm(xi_e) <= tolerance:
+            break
+        theta = theta + step_size * np.linalg.pinv(spatial_jacobian(twists, theta)) @ xi_e
+        history.append(theta.copy())
+    return theta, np.array(history)

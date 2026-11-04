@@ -61,8 +61,12 @@ def null_space_ik_step(
         NumPy array with shape ``(7,)`` containing the updated joint angles.
     """
 
-    # TODO
-    return ...
+    jacobian = spatial_jacobian(PANDA_TWISTS, theta)
+    pinv = np.linalg.pinv(jacobian)
+    null_projector = np.eye(len(theta)) - pinv @ jacobian
+    return theta + step_size * (
+        pinv @ velocity + secondary_gain * null_projector @ secondary_gradient
+    )
 
 
 def joint_limit_gradient(theta):
@@ -77,5 +81,6 @@ def joint_limit_gradient(theta):
         joint-limit avoidance direction.
     """
 
-    # TODO
-    return ...
+    center = (PANDA_THETA_MIN + PANDA_THETA_MAX) / 2
+    half_range = (PANDA_THETA_MAX - PANDA_THETA_MIN) / 2
+    return -(theta - center) / half_range**2

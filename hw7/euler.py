@@ -25,8 +25,13 @@ def euler_jacobian(theta):
         NumPy array with shape ``(3, 3)`` mapping the angle rates to the
         spatial angular velocity.
     """
-    # TODO
-    return ...
+    axes = np.eye(3)[[2, 1, 0]]
+    rotation = np.eye(3)
+    jacobian = np.zeros((3, 3))
+    for i in range(3):
+        jacobian[:, i] = rotation @ axes[i]
+        rotation = rotation @ so3_to_SO3(R3_to_so3(axes[i]), theta[i])
+    return jacobian
 
 
 def manipulability(jacobian):
@@ -39,8 +44,7 @@ def manipulability(jacobian):
         Nonnegative scalar. Include zero singular values, so a singular
         Jacobian has zero manipulability. ``np.linalg.svd`` may be useful.
     """
-    # TODO
-    return ...
+    return float(np.prod(np.linalg.svd(jacobian, compute_uv=False)))
 
 
 def main():
