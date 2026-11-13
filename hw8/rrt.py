@@ -55,9 +55,29 @@ def rrt(start, goal, edge_in_collision, bounds, step_size=0.15, max_iterations=2
         return initial_result
     rng = np.random.default_rng(seed)
     for _ in range(max_iterations):
-        # TODO: sample a target, find its nearest node, and steer by at most step_size.
-        # Skip zero-length or colliding extensions. Append candidate and its parent.
-        raise NotImplementedError # Remove this line when function is completed
+        # Sample a target: the goal with small probability, else a random point.
+        if rng.random() < GOAL_SAMPLE_PROBABILITY:
+            target = goal
+        else:
+            target = rng.uniform(bounds[:, 0], bounds[:, 1])
+
+        # Find the tree node closest to the target.
+        distances = np.linalg.norm(np.array(nodes) - target, axis=1)
+        nearest_index = int(np.argmin(distances))
+        nearest = nodes[nearest_index]
+
+        # Steer from that node toward the target by at most step_size.
+        offset = target - nearest
+        distance = np.linalg.norm(offset)
+        if distance == 0:
+            continue
+        candidate = nearest + offset * min(1.0, step_size / distance)
+
+        # Skip zero-length or colliding extensions; otherwise grow the tree.
+        if np.array_equal(candidate, nearest) or edge_in_collision(nearest, candidate):
+            continue
+        nodes.append(candidate)
+        parents.append(nearest_index)
 
         # Provided: Goal connection and path reconstruction
         if np.linalg.norm(candidate - goal) <= step_size and not edge_in_collision(candidate, goal):
@@ -94,18 +114,22 @@ def robot_in_collision(theta, obstacles):
     fine, coarse = centers["fine"], centers["coarse"]
     for link, indices in enumerate(LINK_SPHERES):
         for obstacle in obstacles:
-            # TODO: skip this obstacle if the coarse sphere does not overlap it.
-            raise NotImplementedError
+            obstacle_center, obstacle_radius = obstacle[:3], obstacle[3]
+            # Cheap coarse test first: if it misses, the whole link misses.
+            if not spheres_overlap(coarse[link], COARSE_RADII[link], obstacle_center, obstacle_radius):
+                continue
+            # Coarse sphere hit: refine to the fine spheres of this link.
             for index in indices:
-                # TODO: return True if this fine sphere overlaps the obstacle.
-                raise NotImplementedError
+                if spheres_overlap(fine[index], FINE_RADII[index], obstacle_center, obstacle_radius):
+                    return True
     for first, second in SELF_COLLISION_PAIRS:
-        # TODO: skip this pair if its coarse spheres do not overlap.
-        raise NotImplementedError
+        # Same coarse-to-fine test, between two links of the robot.
+        if not spheres_overlap(coarse[first], COARSE_RADII[first], coarse[second], COARSE_RADII[second]):
+            continue
         for a in LINK_SPHERES[first]:
             for b in LINK_SPHERES[second]:
-                # TODO: return True if these fine spheres overlap.
-                raise NotImplementedError
+                if spheres_overlap(fine[a], FINE_RADII[a], fine[b], FINE_RADII[b]):
+                    return True
     return False
 
 
@@ -132,8 +156,9 @@ def interpolate_joint_path(theta_start, theta_end, max_joint_step):
     theta_end = np.asarray(theta_end, dtype=float)
     if np.array_equal(theta_start, theta_end):
         return np.array([theta_start])
-    # TODO: calculate the interval count and return equally spaced samples.
-    raise NotImplementedError
+    largest_change = np.max(np.abs(theta_end - theta_start))
+    num_intervals = int(np.ceil(largest_change / max_joint_step))
+    return np.linspace(theta_start, theta_end, num_intervals + 1)  # +1 sample includes both endpoints
 
 
 def smooth_path(path):
@@ -151,8 +176,9 @@ def smooth_path(path):
     solve_trajopt(problem). Return the solver result. The provided request
     fixes the endpoints and handles constant paths without optimization.
     """
-    # TODO
-    return ...
+    initial_trajectory = resample_path(path, count=40)  # evenly spaced seed
+    problem = prepare_trajopt(initial_trajectory)       # build optimization problem
+    return solve_trajopt(problem)                       # optimized path, or None
 
 
 # ============================= PROVIDED =============================
