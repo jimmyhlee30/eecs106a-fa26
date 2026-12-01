@@ -21,8 +21,18 @@ def link_jacobian(theta, twists, home_pose, link_number):
     Returns:
         SymPy (6, 6) matrix.
     """
-    # TODO
-    raise NotImplementedError
+    com_pose = forward_kinematics(twists[:, :link_number], theta[:link_number]) @ home_pose
+
+    R, p = com_pose[:3, :3], com_pose[:3, 3]
+    com_pose_inverse = (R.T).row_join(-R.T @ p).col_join(sp.Matrix([[0, 0, 0, 1]]))
+    base_to_body = adjoint(com_pose_inverse)
+
+    jacobian = sp.zeros(6, 6)
+    for joint in range(link_number):
+        preceding = forward_kinematics(twists[:, :joint], theta[:joint])
+        spatial_twist = adjoint(preceding) @ twists[:, joint]
+        jacobian[:, joint] = base_to_body @ spatial_twist
+    return jacobian
 
 
 def inertia_matrix(theta, twists, home_poses, link_inertias):
@@ -38,8 +48,11 @@ def inertia_matrix(theta, twists, home_poses, link_inertias):
         SymPy matrix (6, 6).
         Use link_jacobian to get each link's body Jacobian.
     """
-    # TODO (a)
-    raise NotImplementedError
+    M = sp.zeros(6, 6)
+    for link in range(len(home_poses)):
+        J = link_jacobian(theta, twists, home_poses[link], link + 1)
+        M += J.T @ link_inertias[link] @ J
+    return M
 
 
 def coriolis_matrix(M, q, qd):
@@ -57,8 +70,12 @@ def coriolis_matrix(M, q, qd):
     Hint, use M.diff(angle) to take the partial derivative of M
     with respect to a specific angle with sympy.
     """
-    # TODO (a)
-    raise NotImplementedError
+    dM_dq = [M.diff(angle) for angle in q]
+    C = sp.zeros(6, 6)
+    for i in range(6):
+        for j in range(6):
+            C[i, j] = sum((dM_dq[k][i, j] + dM_dq[j][i, k] - dM_dq[i][k, j]) * qd[k] for k in range(6)) / 2
+    return C
 
 
 def gravity_vector(theta, twists, home_poses, link_inertias, gravity):
@@ -74,8 +91,13 @@ def gravity_vector(theta, twists, home_poses, link_inertias, gravity):
     Returns:
         SymPy column (6, 1) of gravity compensation torques in N m.
     """
-    # TODO (a)
-    raise NotImplementedError
+    potential = 0
+    for link in range(len(home_poses)):
+        com_pose = forward_kinematics(twists[:, :link + 1], theta[:link + 1]) @ home_poses[link]
+        mass = link_inertias[link][0, 0]
+        potential -= mass * (gravity.T @ com_pose[:3, 3])[0, 0]
+
+    return sp.Matrix([potential.diff(angle) for angle in theta])
 
 
 def forward_dynamics(q, qd, tau, dynamics):
@@ -114,8 +136,10 @@ def computed_torque(q, qd, q_ref, qd_ref, qdd_ref, kp, kd, dynamics):
     Returns:
         NumPy array (6,) of joint torques in N m.
     """
-    # TODO (c)
-    raise NotImplementedError
+    M, C, G = dynamics(q, qd)
+    error, error_rate = q_ref - q, qd_ref - qd
+    acceleration = qdd_ref + kd * error_rate + kp * error
+    return M @ acceleration + C @ qd + G
 
 
 def augmented_pd(q, qd, q_ref, qd_ref, qdd_ref, kp, kd, dynamics):
@@ -133,5 +157,7 @@ def augmented_pd(q, qd, q_ref, qd_ref, qdd_ref, kp, kd, dynamics):
     Returns:
         NumPy array (6,) of joint torques in N m.
     """
-    # TODO (e)
-    raise NotImplementedError
+    M, C, G = dynamics(q, qd)
+    error, error_rate = q_ref - q, qd_ref - qd
+    feedforward = M @ qdd_ref + C @ qd_ref + G
+    return feedforward + kp * error + kd * error_rate
